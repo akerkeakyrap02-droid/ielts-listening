@@ -1,0 +1,36 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IELTS Listening Practice</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;max-width:720px;margin:auto;padding:16px;background:#f3f6f8;color:#14232e}
+section{background:#fff;border:1px solid #cfdbe2;border-radius:8px;padding:16px;margin:12px 0}
+button,input{font:inherit;padding:8px 12px;margin:4px 0}input{width:100%;box-sizing:border-box}
+pre{white-space:pre-wrap;font:inherit}audio{width:100%}.ok{color:#18733f}.no{color:#b3261e}
+</style>
+<h1>IELTS Listening Practice</h1>
+<label>Your name<input id="name"></label>
+<nav id="nav"></nav><div id="view"></div>
+<script src="tasks.js"></script>
+<script>
+const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+const norm=s=>s.toLowerCase().replace(/[.,!?'’]/g,"").replace(/\s+/g," ").trim();
+const nameBox=document.getElementById("name"),view=document.getElementById("view");
+function open(t){
+  speechSynthesis.cancel();
+  const inputs=t.answers.map(()=>el("input",{autocomplete:"off"})),out=el("div");
+  const player=t.audio?el("audio",{controls:true,src:t.audio}):el("button",{textContent:"Play (computer voice)",onclick:()=>{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.script.replace(/^\w+:/gm,""));u.lang="en-GB";u.rate=.9;speechSynthesis.speak(u)}});
+  const check=el("button",{textContent:"Check answers",onclick:()=>{
+    const name=nameBox.value.trim();
+    if(!name){out.textContent="Write your name first.";return}
+    let score=0;
+    const lines=t.answers.map((a,i)=>{const mine=inputs[i].value.trim(),good=a.split("|").some(x=>norm(x)===norm(mine));score+=good;
+      return el("div",{className:good?"ok":"no",textContent:`${i+1}. ${good?"✓":"✗"} Your answer: ${mine||"(empty)"} · Correct: ${a.replaceAll("|"," / ")}`})});
+    out.replaceChildren(el("h3",{textContent:`Score: ${score} / ${t.answers.length}`}),...lines,el("details",{},el("summary",{textContent:"Audioscript"}),el("pre",{textContent:t.script})));
+    check.disabled=true;
+    if(RESULTS_URL)fetch(RESULTS_URL,{method:"POST",mode:"no-cors",body:JSON.stringify({name,task:t.title,score:`${score}/${t.answers.length}`,answers:inputs.map(i=>i.value.trim())})})
+      .then(()=>out.append("Sent to your teacher."),()=>out.append("Not sent. Send your teacher a screenshot."));
+  }});
+  view.replaceChildren(el("section",{},el("h2",{textContent:t.title}),el("p",{textContent:t.type+". "+t.tip}),player,el("pre",{textContent:t.questions}),...inputs.map((x,i)=>el("label",{},`Question ${i+1}`,x)),check,out));
+}
+document.getElementById("nav").append(...TASKS.map(t=>el("button",{textContent:t.title,onclick:()=>open(t)})));
+open(TASKS[0]);
+</script>
